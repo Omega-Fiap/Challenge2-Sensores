@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoramento ESP32</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #0d1117;
+            color: #e6edf3;
+        }
+
+        .container {
+            width: min(1200px, 94%);
+            margin: 32px auto;
+        }
+
+        /* TÍTULO */
+        h1 {
+            margin-bottom: 6px;
+            color: #f0f6fc;
+        }
+
+        .subtitulo {
+            color: #8b949e;
+            margin-top: 0;
+        }
+
+        /* BOTÕES */
+        .acoes {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .botao {
+            display: inline-block;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 11px 16px;
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: bold;
+
+            background: #238636;
+            color: #ffffff;
+
+            transition: 0.2s;
+        }
+
+        .botao:hover {
+            background: #2ea043;
+            transform: translateY(-1px);
+        }
+
+        .botao.secundario {
+            background: #21262d;
+            color: #e6edf3;
+        }
+
+        .botao.secundario:hover {
+            background: #30363d;
+        }
+
+        /* CARDS */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 18px;
+
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .card span {
+            color: #8b949e;
+            font-size: 14px;
+        }
+
+        .card strong {
+            display: block;
+            font-size: 28px;
+            margin-top: 8px;
+            color: #f0f6fc;
+        }
+
+        /* TABELA */
+        .tabela-wrap {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 950px;
+        }
+
+        th,
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #30363d;
+            text-align: left;
+        }
+
+        th {
+            background: #21262d;
+            color: #f0f6fc;
+        }
+
+        td {
+            color: #c9d1d9;
+        }
+
+        /* Efeito ao passar o mouse */
+        tbody tr {
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #1c2128;
+        }
+
+        /* STATUS */
+        .status {
+            font-weight: bold;
+            padding: 5px 9px;
+            border-radius: 999px;
+            display: inline-block;
+        }
+
+        /* NORMAL */
+        .status.NORMAL {
+            background: rgba(46, 160, 67, 0.18);
+            color: #3fb950;
+            border: 1px solid #238636;
+        }
+
+        /* ATENÇÃO */
+        .status.ATENCAO {
+            background: rgba(210, 153, 34, 0.18);
+            color: #e3b341;
+            border: 1px solid #9e6a03;
+        }
+
+        /* CRÍTICO */
+        .status.CRITICO {
+            background: rgba(248, 81, 73, 0.18);
+            color: #f85149;
+            border: 1px solid #da3633;
+        }
+
+        /* SEM REGISTROS */
+        .vazio {
+            padding: 28px;
+            text-align: center;
+            color: #8b949e;
+        }
+
+        /* RESPONSIVIDADE */
+        @media (max-width: 800px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 500px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Monitoramento ESP32</h1>
+        <p class="subtitulo">Dados recebidos pela API Flask e armazenados em CSV.</p>
+
+        <div class="acoes">
+            <a class="botao" href="/download-csv">Baixar CSV</a>
+            <button class="botao secundario" onclick="limparDados()">Limpar base</button>
+        </div>
+
+        <div class="cards">
+            <div class="card"><span>Total de registros</span><strong>{{ total }}</strong></div>
+            <div class="card"><span>Normal</span><strong>{{ normais }}</strong></div>
+            <div class="card"><span>Atenção</span><strong>{{ atencao }}</strong></div>
+            <div class="card"><span>Crítico</span><strong>{{ criticos }}</strong></div>
+        </div>
+
+        <div class="tabela-wrap">
+            {% if registros %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data/Hora</th>
+                        <th>Equipamento</th>
+                        <th>Operação</th>
+                        <th>Temperatura</th>
+                        <th>Umidade</th>
+                        <th>Distância</th>
+                        <th>Movimento</th>
+                        <th>Status</th>
+                        <th>Tempo (ms)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in registros %}
+                    <tr>
+                        <td>{{ r.data_hora }}</td>
+                        <td>{{ r.equipamento }}</td>
+                        <td>{{ r.operacao }}</td>
+                        <td>{{ r.temperatura }} °C</td>
+                        <td>{{ r.umidade }} %</td>
+                        <td>{{ r.distancia }} cm</td>
+                        <td>{{ r.movimento }}</td>
+                        <td><span class="status {{ r.status }}">{{ r.status }}</span></td>
+                        <td>{{ r.tempo_ms }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="vazio">Nenhum dado recebido ainda.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Atualiza automaticamente a tela para exibir novas leituras do ESP32.
+        setTimeout(() => location.reload(), 3000);
+
+        async function limparDados() {
+            if (!confirm('Deseja realmente apagar todos os registros do CSV?')) return;
+
+            const resposta = await fetch('/limpar', { method: 'POST' });
+            const dados = await resposta.json();
+            alert(dados.mensagem || 'Base atualizada.');
+            location.reload();
+        }
+    </script>
+</body>
+
+</html>

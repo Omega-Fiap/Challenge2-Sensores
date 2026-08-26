@@ -1,0 +1,25 @@
+1. Abra o terminal dentro desta pasta.
+
+2. Instale as dependências:
+   pip install -r requirements.txt
+
+3. Execute a aplicação:
+   python app.py
+
+4. No computador, abra:
+   http://127.0.0.1:5000
+
+5. No arquivo .ino do ESP32, configure API_URL usando o IP IPv4 do computador na mesma rede Wi-Fi, por exemplo:
+   const char* API_URL = "http://192.168.0.15:5000/dados";
+
+Para descobrir o IPv4 no Windows:
+   ipconfig
+
+Procure por "Endereço IPv4" do adaptador Wi-Fi.
+
+IMPORTANTE:
+- O ESP32 e o computador precisam estar na mesma rede.
+- Se o Windows Firewall perguntar, permita o acesso à rede privada.
+- O CSV é criado automaticamente como dados_esp32.csv.
+- A página atualiza automaticamente a cada 3 segundos.
+- O botão "Baixar CSV" baixa a base pronta para uso posterior em Machine Learning.
